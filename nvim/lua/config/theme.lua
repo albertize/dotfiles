@@ -16,18 +16,19 @@ local palette = {
   sapphire = 6,
   blue = 4,
   lavender = 13,
-  text = 15,
-  subtext1 = 7,
+  -- Default terminal foreground/background are distinct from ANSI 0 and 15.
+  text = "NONE",
+  subtext1 = "NONE",
   subtext0 = 8,
   overlay2 = 8,
   overlay1 = 8,
   overlay0 = 8,
   surface2 = 8,
   surface1 = 8,
-  surface0 = 0,
-  base = 0,
-  mantle = 0,
-  crust = 0,
+  surface0 = "NONE",
+  base = "NONE",
+  mantle = "NONE",
+  crust = "NONE",
 }
 
 local function set_ansi_highlight(ns, name, opts)
@@ -58,7 +59,6 @@ function M.setup()
   local set = set_ansi_highlight
 
   vim.opt.termguicolors = false
-  vim.o.background = "dark"
   vim.cmd("highlight clear")
 
   if vim.fn.exists("syntax_on") == 1 then
@@ -75,9 +75,9 @@ function M.setup()
     FloatBorder = { fg = c.surface2, bg = c.mantle },
     FloatTitle = { fg = c.lavender, bg = c.mantle, bold = true },
 
-    Cursor = { fg = c.base, bg = c.rosewater },
-    lCursor = { fg = c.base, bg = c.rosewater },
-    CursorIM = { fg = c.base, bg = c.rosewater },
+    Cursor = { reverse = true },
+    lCursor = { reverse = true },
+    CursorIM = { reverse = true },
 
     -- Avoid painting or underlining the full terminal row. Picker windows use
     -- a dedicated selection group where a stronger marker is useful.
@@ -142,7 +142,7 @@ function M.setup()
     Whitespace = { fg = c.surface1 },
     NonText = { fg = c.surface1 },
     SpecialKey = { fg = c.surface2 },
-    EndOfBuffer = { fg = c.base },
+    EndOfBuffer = { link = "NonText" },
 
     Directory = { fg = c.blue, bold = true },
     Title = { fg = c.lavender, bold = true },
@@ -260,7 +260,7 @@ function M.setup()
     Error = { fg = c.red, bold = true },
 
     Todo = {
-      fg = c.base,
+      fg = 0,
       bg = c.yellow,
       bold = true,
     },

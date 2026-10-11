@@ -39,7 +39,7 @@ The configuration is split by responsibility:
 
 ## Theme
 
-The theme uses ANSI color indexes 0–15 and leaves their RGB values to the host terminal. It covers the editor UI, Vim syntax, Tree-sitter captures, LSP semantic tokens, diagnostics, and terminal buffers without requiring a theme plugin. With the included Alacritty configuration, these indexes resolve to Konsole's Breeze palette.
+The theme inherits the terminal's default foreground and background, including background transparency. Syntax and accent colors use ANSI indexes 0–15 and leave their RGB values to the host terminal. `termguicolors` stays disabled, and the theme does not force a dark background. It covers the editor UI, Vim syntax, Tree-sitter captures, LSP semantic tokens, diagnostics, and terminal buffers without requiring a theme plugin. With the included Alacritty configuration, these indexes resolve to Konsole's Breeze palette.
 
 ## Language servers
 

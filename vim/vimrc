@@ -1,0 +1,95 @@
+set nocompatible
+syntax enable
+filetype plugin indent on
+
+" Persist file marks across sessions in XDG state storage.
+let s:state = $XDG_STATE_HOME !=# '' ? $XDG_STATE_HOME : expand('~/.local/state')
+call mkdir(s:state . '/vim', 'p', 0700)
+let &viminfofile = s:state . '/vim/viminfo'
+set viminfo='100,<50,s10
+augroup restore_position
+  autocmd!
+  autocmd BufReadPost * if line("'\"") > 0 && line("'\"") <= line('$') | execute "normal! g`\"" | endif
+augroup END
+
+" Mirror yanks to Wayland, including builds without +clipboard.
+function! s:CopyToClipboard() abort
+  if v:event.operator ==# 'y'
+    call system('wl-copy --type text/plain', getreg(v:event.regname))
+    if v:shell_error
+      echohl WarningMsg
+      echom 'Could not copy to the Wayland clipboard'
+      echohl None
+    endif
+  endif
+endfunction
+
+function! s:PasteFromClipboard(key) abort
+  if v:register ==# '"'
+    let text = system('wl-paste --no-newline')
+    if !v:shell_error
+      call setreg('"', text, text =~# "\n$" ? 'V' : 'v')
+    endif
+  endif
+  return a:key
+endfunction
+
+if executable('wl-copy') && executable('wl-paste') && $WAYLAND_DISPLAY !=# ''
+  augroup wayland_clipboard
+    autocmd!
+    autocmd TextYankPost * call <SID>CopyToClipboard()
+  augroup END
+  nnoremap <expr> p <SID>PasteFromClipboard('p')
+  nnoremap <expr> P <SID>PasteFromClipboard('P')
+endif
+
+" A compact VS Code inspired bar using the terminal's default colors.
+set laststatus=2
+set noshowmode
+function! VimStatusMode() abort
+  let modes = {'n': 'NORMAL', 'i': 'INSERT', 'v': 'VISUAL', 'V': 'VISUAL LINE', "\<C-V>": 'VISUAL BLOCK', 'R': 'REPLACE', 'c': 'COMMAND', 't': 'TERMINAL'}
+  return get(modes, mode(), 'NORMAL')
+endfunction
+" Decode the OSC color responses supplied by the current terminal.
+function! s:TerminalRGB(response) abort
+  let parts = matchlist(a:response, 'rgb:\([0-9a-fA-F]\{1,4}\)/\([0-9a-fA-F]\{1,4}\)/\([0-9a-fA-F]\{1,4}\)')
+  return empty(parts) ? [] : map(parts[1:3], 'float2nr(round(str2nr(v:val, 16) * 255.0 / (pow(16, strlen(v:val)) - 1)))')
+endfunction
+
+function! s:StatusColors() abort
+  " Keep terminal defaults when color discovery is unavailable.
+  highlight StatusLine cterm=NONE ctermfg=NONE ctermbg=NONE gui=NONE guifg=NONE guibg=NONE
+  highlight StatusLineNC cterm=NONE ctermfg=NONE ctermbg=NONE gui=NONE guifg=NONE guibg=NONE
+  highlight User1 cterm=bold ctermfg=NONE ctermbg=NONE gui=bold guifg=NONE guibg=NONE
+  if !has('termguicolors') || !exists('v:termrbgresp') || !exists('v:termrfgresp')
+    return
+  endif
+  let bg = s:TerminalRGB(v:termrbgresp)
+  let fg = s:TerminalRGB(v:termrfgresp)
+  if empty(bg) || empty(fg)
+    return
+  endif
+  " Blend 10% white into the terminal background; retain its foreground.
+  let bg = map(bg, 'float2nr(round(v:val + (255 - v:val) * 0.10))')
+  let background = printf('#%02x%02x%02x', bg[0], bg[1], bg[2])
+  let foreground = printf('#%02x%02x%02x', fg[0], fg[1], fg[2])
+  set termguicolors
+  for group in ['StatusLine', 'StatusLineNC', 'User1']
+    execute 'highlight ' . group . ' guifg=' . foreground . ' guibg=' . background
+  endfor
+endfunction
+function! s:RefreshStatusColors(timer) abort
+  call s:StatusColors()
+  redraw!
+endfunction
+augroup status_colors
+  autocmd!
+  autocmd ColorScheme * call <SID>StatusColors()
+  autocmd VimEnter * call <SID>StatusColors()
+  if exists('##TermResponseAll')
+    " Terminal replies arrive during input handling; repaint on the next loop.
+    autocmd TermResponseAll background,foreground call timer_start(0, function('<SID>RefreshStatusColors'))
+  endif
+augroup END
+call s:StatusColors()
+set statusline=%1*\ %{VimStatusMode()}\ %*\ %<%f\ %m%r%=%{&filetype==#''?'text':&filetype}\ \|\ %{&fileencoding==#''?&encoding:&fileencoding}\ \|\ %{&fileformat}\ \|\ Ln\ %l,\ Col\ %c\ \ %p%%

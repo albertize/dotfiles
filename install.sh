@@ -7,9 +7,8 @@ repo_dir=$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P) || exit 
 config_home=${XDG_CONFIG_HOME:-"$HOME/.config"}
 
 links=(
-  ".tmux.conf|$HOME/.tmux.conf"
-  "alacritty/alacritty.toml|$config_home/alacritty/alacritty.toml"
-  "nvim|$config_home/nvim"
+  "vim/vimrc|$config_home/vim/vimrc"
+  "vim/vimrc|$HOME/.vimrc"
 )
 
 link_file() {

@@ -4,6 +4,7 @@
 set -u
 
 repo_dir=$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P) || exit 1
+
 link_file() {
   local relative_source=$1
   local destination=$2
@@ -34,4 +35,18 @@ link_file() {
   printf 'Created: %s -> %s\n' "$destination" "$source"
 }
 
-link_file "vim/vimrc" "$HOME/.vimrc"
+vimrc="$HOME/.vim/vimrc"
+legacy_vimrc="$HOME/.vimrc"
+
+link_file "vim/vimrc" "$vimrc" || exit 1
+if [[ ! $vimrc -ef "$repo_dir/vim/vimrc" ]]; then
+  exit 0
+fi
+
+if [[ -L $legacy_vimrc && $legacy_vimrc -ef $vimrc ]]; then
+  unlink -- "$legacy_vimrc" || exit 1
+  printf 'Removed old link: %s\n' "$legacy_vimrc"
+elif [[ -e $legacy_vimrc || -L $legacy_vimrc ]]; then
+  printf 'Vim checks "%s" before "%s". Move the former aside to activate this configuration.\n' \
+    "$legacy_vimrc" "$vimrc" >&2
+fi

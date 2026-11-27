@@ -4,13 +4,6 @@
 set -u
 
 repo_dir=$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P) || exit 1
-config_home=${XDG_CONFIG_HOME:-"$HOME/.config"}
-
-links=(
-  "vim/vimrc|$config_home/vim/vimrc"
-  "vim/vimrc|$HOME/.vimrc"
-)
-
 link_file() {
   local relative_source=$1
   local destination=$2
@@ -41,9 +34,4 @@ link_file() {
   printf 'Created: %s -> %s\n' "$destination" "$source"
 }
 
-status=0
-for entry in "${links[@]}"; do
-  link_file "${entry%%|*}" "${entry#*|}" || status=1
-done
-
-exit "$status"
+link_file "vim/vimrc" "$HOME/.vimrc"

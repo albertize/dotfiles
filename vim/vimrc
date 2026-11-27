@@ -2,6 +2,73 @@ set nocompatible
 syntax enable
 filetype plugin indent on
 
+set mouse=a
+set number
+set incsearch hlsearch
+
+" Complete file names from Vim's working directory and its subdirectories.
+set path=.,**
+set wildmenu
+set wildmode=full
+set wildignore+=*/.git/*,*/.hg/*,*/.svn/*
+let mapleader = ' '
+nnoremap <Leader>f :find<Space>
+nnoremap <Leader>b :buffer<Space>
+nnoremap <Leader>/ :nohlsearch<CR>
+
+function! s:Fzf(input, options) abort
+  let output = tempname()
+  try
+    execute 'silent !' . a:input
+          \ . 'env FZF_DEFAULT_OPTS= FZF_DEFAULT_OPTS_FILE= fzf --color=16 ' . a:options
+          \ . ' > ' . shellescape(output, 1)
+    if v:shell_error == 0 && filereadable(output)
+      " Remove the final output newline while preserving newlines in file names.
+      let lines = readfile(output, 'b')
+      return join(lines[:-2], "\n")
+    endif
+    return ''
+  finally
+    call delete(output)
+    redraw!
+  endtry
+endfunction
+
+function! s:FindFile() abort
+  let file = s:Fzf('find . \( -name .git -o -name .hg -o -name .svn \) -prune -o '
+        \ . '\( -type f -o -xtype f \) -print0 | ', '--read0')
+  if !empty(file)
+    execute 'edit ' . fnameescape(file)
+  endif
+endfunction
+
+function! s:FindBuffer() abort
+  let candidates = []
+  for buffer in getbufinfo({'buflisted': 1})
+    let name = empty(buffer.name) ? '[No Name]' : strtrans(fnamemodify(buffer.name, ':.'))
+    call add(candidates, printf("%d\t%s", buffer.bufnr, name))
+  endfor
+  if empty(candidates)
+    return
+  endif
+
+  let input = tempname()
+  try
+    call writefile(candidates, input)
+    let selected = s:Fzf('cat ' . shellescape(input, 1) . ' | ', "--delimiter='\\t' --with-nth=2..")
+    if !empty(selected)
+      execute 'buffer ' . str2nr(selected)
+    endif
+  finally
+    call delete(input)
+  endtry
+endfunction
+
+if executable('fzf')
+  nnoremap <Leader>f :<C-U>call <SID>FindFile()<CR>
+  nnoremap <Leader>b :<C-U>call <SID>FindBuffer()<CR>
+endif
+
 " Persist file marks across sessions in XDG state storage.
 let s:state = $XDG_STATE_HOME !=# '' ? $XDG_STATE_HOME : expand('~/.local/state')
 call mkdir(s:state . '/vim', 'p', 0700)
@@ -43,53 +110,34 @@ if executable('wl-copy') && executable('wl-paste') && $WAYLAND_DISPLAY !=# ''
   nnoremap <expr> P <SID>PasteFromClipboard('P')
 endif
 
-" A compact VS Code inspired bar using the terminal's default colors.
+" Use the terminal's default foreground and background and its ANSI palette.
+if exists('+termguicolors')
+  set notermguicolors
+endif
+highlight Normal       cterm=NONE      ctermfg=NONE ctermbg=NONE
+highlight Comment      cterm=italic    ctermfg=NONE ctermbg=NONE
+highlight Constant     cterm=NONE      ctermfg=2    ctermbg=NONE
+highlight Identifier   cterm=NONE      ctermfg=4    ctermbg=NONE
+highlight Statement    cterm=bold      ctermfg=NONE ctermbg=NONE
+highlight PreProc      cterm=NONE      ctermfg=5    ctermbg=NONE
+highlight Type         cterm=NONE      ctermfg=6    ctermbg=NONE
+highlight Special      cterm=NONE      ctermfg=3    ctermbg=NONE
+highlight LineNr       cterm=NONE      ctermfg=8    ctermbg=NONE
+highlight Visual       cterm=reverse   ctermfg=NONE ctermbg=NONE
+highlight Search       cterm=underline ctermfg=NONE ctermbg=NONE
+highlight IncSearch    cterm=reverse   ctermfg=NONE ctermbg=NONE
+highlight MatchParen   cterm=underline ctermfg=4    ctermbg=NONE
+highlight Pmenu        cterm=NONE      ctermfg=NONE ctermbg=NONE
+highlight PmenuSel     cterm=reverse   ctermfg=NONE ctermbg=NONE
+highlight WildMenu     cterm=reverse   ctermfg=NONE ctermbg=NONE
+highlight StatusLine   cterm=NONE      ctermfg=15   ctermbg=8
+highlight StatusLineNC cterm=NONE      ctermfg=15   ctermbg=8
+highlight User1        cterm=bold      ctermfg=15   ctermbg=8
+
 set laststatus=2
 set noshowmode
 function! VimStatusMode() abort
   let modes = {'n': 'NORMAL', 'i': 'INSERT', 'v': 'VISUAL', 'V': 'VISUAL LINE', "\<C-V>": 'VISUAL BLOCK', 'R': 'REPLACE', 'c': 'COMMAND', 't': 'TERMINAL'}
   return get(modes, mode(), 'NORMAL')
 endfunction
-" Decode the OSC color responses supplied by the current terminal.
-function! s:TerminalRGB(response) abort
-  let parts = matchlist(a:response, 'rgb:\([0-9a-fA-F]\{1,4}\)/\([0-9a-fA-F]\{1,4}\)/\([0-9a-fA-F]\{1,4}\)')
-  return empty(parts) ? [] : map(parts[1:3], 'float2nr(round(str2nr(v:val, 16) * 255.0 / (pow(16, strlen(v:val)) - 1)))')
-endfunction
-
-function! s:StatusColors() abort
-  " Keep terminal defaults when color discovery is unavailable.
-  highlight StatusLine cterm=NONE ctermfg=NONE ctermbg=NONE gui=NONE guifg=NONE guibg=NONE
-  highlight StatusLineNC cterm=NONE ctermfg=NONE ctermbg=NONE gui=NONE guifg=NONE guibg=NONE
-  highlight User1 cterm=bold ctermfg=NONE ctermbg=NONE gui=bold guifg=NONE guibg=NONE
-  if !has('termguicolors') || !exists('v:termrbgresp') || !exists('v:termrfgresp')
-    return
-  endif
-  let bg = s:TerminalRGB(v:termrbgresp)
-  let fg = s:TerminalRGB(v:termrfgresp)
-  if empty(bg) || empty(fg)
-    return
-  endif
-  " Blend 10% white into the terminal background; retain its foreground.
-  let bg = map(bg, 'float2nr(round(v:val + (255 - v:val) * 0.10))')
-  let background = printf('#%02x%02x%02x', bg[0], bg[1], bg[2])
-  let foreground = printf('#%02x%02x%02x', fg[0], fg[1], fg[2])
-  set termguicolors
-  for group in ['StatusLine', 'StatusLineNC', 'User1']
-    execute 'highlight ' . group . ' guifg=' . foreground . ' guibg=' . background
-  endfor
-endfunction
-function! s:RefreshStatusColors(timer) abort
-  call s:StatusColors()
-  redraw!
-endfunction
-augroup status_colors
-  autocmd!
-  autocmd ColorScheme * call <SID>StatusColors()
-  autocmd VimEnter * call <SID>StatusColors()
-  if exists('##TermResponseAll')
-    " Terminal replies arrive during input handling; repaint on the next loop.
-    autocmd TermResponseAll background,foreground call timer_start(0, function('<SID>RefreshStatusColors'))
-  endif
-augroup END
-call s:StatusColors()
 set statusline=%1*\ %{VimStatusMode()}\ %*\ %<%f\ %m%r%=%{&filetype==#''?'text':&filetype}\ \|\ %{&fileencoding==#''?&encoding:&fileencoding}\ \|\ %{&fileformat}\ \|\ Ln\ %l,\ Col\ %c\ \ %p%%

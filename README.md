@@ -1,16 +1,27 @@
 # Minimal Vim configuration
 
-Plugin-free Vim configuration with three features:
+Plugin-free Vim configuration for terminal editing.
 
 - Restore the last cursor position when reopening a file, including across sessions.
 - Copy yanks (`y`, `yy`, visual `y`) to the Wayland system clipboard and paste
   from it with normal-mode `p` / `P`. Explicit named registers use local contents.
-- A VS Code inspired statusbar with mode, file, modified/read-only indicators,
-  filetype, encoding, line endings, cursor position, and progress. The bar uses
-  the terminal's foreground and its background lightened by 10%, with bold text
-  for the mode. This requires terminal OSC color responses and true color;
-  otherwise the bar uses the terminal's default colors. Actual transparency
-  is controlled by the terminal emulator.
+- Syntax highlighting uses the terminal's ANSI palette and default foreground
+  and background. Select Adwaita in your terminal to use its colors in Vim.
+- A compact status line shows mode, file, modified/read-only indicators,
+  filetype, encoding, line endings, cursor position, and progress.
+
+## Everyday shortcuts
+
+- Drag with the left mouse button to enter Visual mode and select text. Press
+  `y` to yank the selection to the Wayland clipboard when available. Hold
+  Shift while dragging if you want the terminal's own selection and your
+  terminal supports that override.
+- Press `Space` then `f` in Normal mode to search files below Vim's working
+  directory (`:pwd`). Launch Vim from the project root to search that project.
+- Press `Space` then `b` to search open buffers.
+- With `fzf` on your PATH, type to filter, press Enter to select, or press Esc
+  to cancel. Without `fzf`, use Vim's built-in Tab completion.
+- Search with `/` and press `Space` then `/` to clear the highlights.
 
 ## Requirements
 
@@ -27,10 +38,9 @@ keep Vim's default behavior.
 ./install.sh
 ```
 
-The installer links `vim/vimrc` to `${XDG_CONFIG_HOME:-$HOME/.config}/vim/vimrc`
-and `$HOME/.vimrc`. The latter lets Vim versions without XDG discovery load the
-same configuration. Installation is idempotent and asks before replacing files
-or directories. Cursor history lives in `${XDG_STATE_HOME:-$HOME/.local/state}/vim`.
+The installer links `vim/vimrc` to `$HOME/.vimrc`. Installation is idempotent
+and asks before replacing an existing file or directory. Cursor history lives
+in `${XDG_STATE_HOME:-$HOME/.local/state}/vim`.
 
 Old Neovim, tmux, and Alacritty configurations are no longer managed. Existing
 links and configurations outside this repository are not removed by the installer.

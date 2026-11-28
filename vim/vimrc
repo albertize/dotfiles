@@ -1,12 +1,98 @@
-set nocompatible
+" albertize's .vimrc
+" Copyright(C) 2026 Alberto Vito
 
-" Resolve the repository directory through the installed link.
-let s:runtime = fnamemodify(resolve(expand('<sfile>:p')), ':h')
-let &runtimepath .= ',' . escape(s:runtime, ',\')
-syntax enable
-filetype plugin indent on
+" Enable the syntax highlight mode if available
+syntax sync fromstart
+if has("syntax")
+	syntax sync fromstart
+	syntax on
+        set background=dark
+        highlight SpellBad ctermfg=red ctermbg=black term=Underline
+endif
 
-for s:module in ['editing', 'navigation', 'clipboard', 'appearance', 'markdown']
-  execute 'source ' . fnameescape(s:runtime . '/config/' . s:module . '.vim')
-endfor
-unlet s:module
+set softtabstop=4
+set shiftwidth=4
+set expandtab
+set mouse=a
+
+" highlight matches with last search pattern
+" set hls
+
+set incsearch		" incremental search
+set ignorecase		" ignore the case
+set smartcase		" don't ignore the case if the pattern is uppercase
+set wildmenu		" show command-line completion candidates
+"set laststatus=2	" show the status bar even with one buffer
+set ruler		" show cursor position
+set showmode		" show the current mode
+"set showmatch		" show the matching ( for the last )
+set viminfo=%,'50,\"100,:100,n~/.viminfo	"info to save accross sessions
+set autoindent
+set backspace=2
+normal mz
+
+" change filetypes for common files
+augroup filetypedetect
+au BufNewFile,BufRead *.md     set filetype=markdown softtabstop=4 shiftwidth=4
+augroup END
+
+" When open a new file remember the cursor position of the last editing
+if has("autocmd")
+        " When editing a file, always jump to the last cursor position
+        autocmd BufReadPost * if line("'\"") | exe "'\"" | endif
+endif
+
+let loaded_matchparen = 1   " Avoid the loading of match paren plugin
+filetype plugin on
+
+" Mirror yanks to Wayland, including builds without +clipboard.
+function! s:CopyToClipboard() abort
+  if v:event.operator ==# 'y'
+    call system('wl-copy --type text/plain', getreg(v:event.regname))
+    if v:shell_error
+      echohl WarningMsg
+      echom 'Could not copy to the Wayland clipboard'
+      echohl None
+    endif
+  endif
+endfunction
+
+function! s:PasteFromClipboard(key) abort
+  if v:register ==# '"'
+    let text = system('wl-paste --no-newline')
+    if !v:shell_error && !empty(text)
+      call setreg('"', text, text =~# "\n$" ? 'V' : 'v')
+    endif
+  endif
+  return a:key
+endfunction
+
+if !empty($WAYLAND_DISPLAY) && executable('wl-copy') && executable('wl-paste')
+  augroup wayland_clipboard
+    autocmd!
+    autocmd TextYankPost * call <SID>CopyToClipboard()
+  augroup END
+  nnoremap <expr> p <SID>PasteFromClipboard('p')
+  nnoremap <expr> P <SID>PasteFromClipboard('P')
+endif
+
+" Status Line
+set laststatus=2
+
+highlight StatusLine   cterm=NONE ctermfg=15 ctermbg=238
+highlight StatusLineNC cterm=NONE ctermfg=15 ctermbg=238
+highlight User1        cterm=NONE ctermfg=10 ctermbg=238
+highlight User2        cterm=NONE ctermfg=11 ctermbg=238
+highlight User3        cterm=NONE ctermfg=9  ctermbg=238
+highlight User4        cterm=NONE ctermfg=12 ctermbg=238
+highlight User5        cterm=NONE ctermfg=15 ctermbg=238
+
+set statusline=
+set statusline +=%1*\ %n\ %*            "buffer number
+set statusline +=%5*%{&ff}%*            "file format
+set statusline +=%3*%y%*                "file type
+set statusline +=%4*\ %<%F%*            "full path
+set statusline +=%2*%m%*                "modified flag
+set statusline +=%1*%=%5l%*             "current line
+set statusline +=%2*/%L%*               "total lines
+set statusline +=%1*%4v\ %*             "virtual column number

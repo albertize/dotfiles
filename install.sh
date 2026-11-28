@@ -35,18 +35,22 @@ link_file() {
   printf 'Created: %s -> %s\n' "$destination" "$source"
 }
 
-vimrc="$HOME/.vim/vimrc"
-legacy_vimrc="$HOME/.vimrc"
+vimrc="${XDG_CONFIG_HOME:-$HOME/.config}/vim/vimrc"
 
 link_file "vim/vimrc" "$vimrc" || exit 1
 if [[ ! $vimrc -ef "$repo_dir/vim/vimrc" ]]; then
   exit 0
 fi
 
-if [[ -L $legacy_vimrc && $legacy_vimrc -ef $vimrc ]]; then
-  unlink -- "$legacy_vimrc" || exit 1
-  printf 'Removed old link: %s\n' "$legacy_vimrc"
-elif [[ -e $legacy_vimrc || -L $legacy_vimrc ]]; then
-  printf 'Vim checks "%s" before "%s". Move the former aside to activate this configuration.\n' \
-    "$legacy_vimrc" "$vimrc" >&2
-fi
+for legacy_vimrc in "$HOME/.vimrc" "$HOME/.vim/vimrc"; do
+  if [[ $legacy_vimrc -ef $vimrc && -L $legacy_vimrc ]]; then
+    if [[ ${legacy_vimrc##*/} == vimrc && ${legacy_vimrc%/*} -ef ${vimrc%/*} ]]; then
+      continue
+    fi
+    unlink -- "$legacy_vimrc" || exit 1
+    printf 'Removed old link: %s\n' "$legacy_vimrc"
+  elif [[ -f $legacy_vimrc ]]; then
+    printf 'Vim checks "%s" before "%s". Move the former aside to activate this configuration.\n' \
+      "$legacy_vimrc" "$vimrc" >&2
+  fi
+done

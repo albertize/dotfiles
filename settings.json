@@ -1,4 +1,5 @@
-// Minimal vscode configuration
+// albertize's settings.json
+// Copyright(C) 2026 Alberto Vito
 {
     "editor.smoothScrolling": true,
     "editor.cursorSmoothCaretAnimation": "on",

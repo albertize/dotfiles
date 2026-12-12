@@ -18,5 +18,6 @@
     "workbench.remoteIndicator.showExtensionRecommendations": false,
     "update.showReleaseNotes": false,
     "workbench.experimental.modernUI": false,
-    "workbench.startupEditor": "none"
+    "workbench.startupEditor": "none",
+    "extensions.ignoreRecommendations": true
 }

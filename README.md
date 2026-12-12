@@ -1,15 +1,25 @@
-# Minimal Vim configuration
+# Dotfiles
 
-The terminal vimrc uses four-space indentation, incremental smart-case searches, a plain
-status line, Vim's mode display, and ANSI syntax colors. Use Vim's native
-commands such as `:edit`, `:ls`, `:buffer`, and `:vimgrep` for navigation.
-Vim remembers command and search history between sessions and restores the
-buffer list when started without file arguments.
-Reopening a file restores the last cursor position when it is still valid.
+Minimal personal configurations for my tools.
 
-## Wayland clipboard
+## Vim
 
-Install `wl-clipboard` to mirror yanks to the system clipboard and paste from
-it with normal-mode `p` and `P`. Named registers stay local when pasting.
-The integration activates when `WAYLAND_DISPLAY` is set and both clipboard
-commands are available.
+[`vimrc`](vimrc) configures terminal Vim with four-space indentation, incremental
+smart-case search, ANSI syntax colors, and a status line that shows the Git branch
+when available. Vim saves command and search history, restores the buffer list
+when started without file arguments, and remembers the last cursor position.
+
+Try it from this directory with `vim -u ./vimrc`.
+
+On Wayland, install `wl-clipboard` to mirror yanks to the system clipboard and
+paste from it with normal-mode `p` and `P`. Explicitly selected registers still
+work for pasting. The integration requires `WAYLAND_DISPLAY`, `wl-copy`, and
+`wl-paste`.
+
+## Visual Studio Code
+
+[`settings.json`](settings.json) selects the Dark+ theme, enables smooth scrolling
+and cursor animations, and hides the minimap, breadcrumbs, and Activity Bar.
+
+Run **Preferences: Open User Settings (JSON)** from the Command Palette and
+merge the entries into your user settings.

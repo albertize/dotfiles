@@ -1,0 +1,21 @@
+// Minimal vscode configuration
+{
+    "editor.smoothScrolling": true,
+    "editor.cursorSmoothCaretAnimation": "on",
+    "workbench.list.smoothScrolling": true,
+    "terminal.integrated.smoothScrolling": true,
+    "editor.cursorBlinking": "smooth",
+    "editor.inertialScroll": true,
+    "breadcrumbs.enabled": false,
+    "editor.stickyScroll.enabled": false,
+    "window.titleBarStyle": "native",
+    "window.menuBarVisibility": "toggle",
+    "editor.minimap.enabled": false,
+    "window.customTitleBarVisibility": "never",
+    "workbench.colorTheme": "Dark+",
+    "workbench.activityBar.location": "hidden",
+    "workbench.remoteIndicator.showExtensionRecommendations": false,
+    "update.showReleaseNotes": false,
+    "workbench.experimental.modernUI": false,
+    "workbench.startupEditor": "none"
+}

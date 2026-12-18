@@ -27,6 +27,7 @@ set shortmess+=F
 " === File types ===
 augroup filetypedetect
   autocmd BufNewFile,BufRead *.md set filetype=markdown softtabstop=4 shiftwidth=4
+  autocmd BufNewFile,BufRead .bash* set filetype=bash softtabstop=4 shiftwidth=4
 augroup END
 
 " Disable Vim's bundled matching-parenthesis plugin.

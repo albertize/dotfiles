@@ -13,11 +13,10 @@
     "window.menuBarVisibility": "toggle",
     "editor.minimap.enabled": false,
     "window.customTitleBarVisibility": "never",
-    "workbench.colorTheme": "Dark+",
+    "workbench.colorTheme": "Dark Modern",
     "workbench.activityBar.location": "hidden",
     "workbench.remoteIndicator.showExtensionRecommendations": false,
     "update.showReleaseNotes": false,
-    "workbench.experimental.modernUI": false,
     "workbench.startupEditor": "none",
-    "extensions.ignoreRecommendations": true
+    "extensions.ignoreRecommendations": true,
 }

@@ -78,27 +78,3 @@ if !empty($WAYLAND_DISPLAY) && executable('wl-copy') && executable('wl-paste')
   nnoremap <expr> P <SID>PasteFromClipboard('P')
 endif
 
-" === Status line ===
-function! s:UpdateGitBranch() abort
-  let b:git_branch = ''
-  if empty(bufname('%')) || &buftype !=# '' || !executable('git')
-    return
-  endif
-
-  let directory = shellescape(expand('%:p:h'))
-  silent let branch = system('git -C ' . directory . ' symbolic-ref --quiet --short HEAD 2>/dev/null')
-  if v:shell_error == 0
-    let b:git_branch = ' [' . trim(branch) . ']'
-  endif
-endfunction
-
-augroup statusline_git
-  autocmd!
-  autocmd BufEnter,BufFilePost,FocusGained * call <SID>UpdateGitBranch()
-augroup END
-
-set laststatus=2
-let &statusline = " %<%t%{get(b:,'git_branch','')}%m%=%{empty(&filetype) ? '' : &filetype . '  '}Ln %l, Col %c  %p%% "
-
-highlight StatusLine   term=NONE cterm=NONE ctermbg=238
-highlight StatusLineNC term=NONE cterm=NONE ctermbg=238

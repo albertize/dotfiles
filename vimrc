@@ -1,6 +1,8 @@
 " albertize's .vimrc
 " Copyright(C) 2026 Alberto Vito
 
+set nocompatible
+
 " === Syntax highlighting ===
 if has('syntax')
   syntax on
@@ -25,9 +27,10 @@ set wildmenu
 set shortmess+=F
 
 " === File types ===
-augroup filetypedetect
-  autocmd BufNewFile,BufRead *.md set filetype=markdown softtabstop=4 shiftwidth=4
-  autocmd BufNewFile,BufRead .bash* set filetype=bash softtabstop=4 shiftwidth=4
+augroup dotfiles_filetypes
+  autocmd!
+  autocmd BufNewFile,BufRead *.md setlocal filetype=markdown
+  autocmd BufNewFile,BufRead .bash* setlocal filetype=bash
 augroup END
 
 " Disable Vim's bundled matching-parenthesis plugin.
@@ -36,14 +39,20 @@ filetype plugin on
 
 " === Session and cursor position ===
 set viminfo=%,'50,\"100,:100,n~/.viminfo
-normal mz
 
-if has('autocmd')
-  " Return to the last cursor position when reopening a file.
-  autocmd BufReadPost * if line("'\"") > 0 && line("'\"") <= line('$')
-        \ | execute "normal! g'\""
-        \ | endif
-endif
+function! s:RestoreCursor() abort
+  if &buftype !=# '' || &filetype ==# 'gitcommit' || &filetype ==# 'gitrebase'
+    return
+  endif
+  if line("'\"") > 0 && line("'\"") <= line('$')
+    normal! g`"
+  endif
+endfunction
+
+augroup restore_cursor
+  autocmd!
+  autocmd BufReadPost * call <SID>RestoreCursor()
+augroup END
 
 " === Wayland clipboard ===
 " Mirror yanks to Wayland, including builds without +clipboard.
@@ -77,4 +86,3 @@ if !empty($WAYLAND_DISPLAY) && executable('wl-copy') && executable('wl-paste')
   nnoremap <expr> p <SID>PasteFromClipboard('p')
   nnoremap <expr> P <SID>PasteFromClipboard('P')
 endif
-

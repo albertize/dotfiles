@@ -2,116 +2,180 @@
 -- Copyright(C) 2026 Alberto Vito
 
 local opt = vim.opt
+local api = vim.api
+local highlight = api.nvim_set_hl
 
--- Use true color and keep the terminal background.
-opt.background = "dark"
-opt.termguicolors = true
-vim.cmd("highlight Normal guibg=NONE ctermbg=NONE")
+-- === Editor ===
 
--- Editing and indentation
 opt.mouse = "a"
 opt.clipboard = "unnamedplus"
+
 opt.softtabstop = 4
 opt.shiftwidth = 4
 opt.expandtab = true
 
--- Search
 opt.ignorecase = true
 opt.smartcase = true
 
--- Override both the built-in .bashrc match and the .bash_* patterns.
+opt.background = "dark"
+opt.termguicolors = true
+opt.showcmd = false
+opt.showmode = false
+
+-- === File types and cursor position ===
+
+-- Override Neovim's built-in matches for both .bashrc and .bash_* files.
 vim.filetype.add({
     filename = { [".bashrc"] = "bash" },
     pattern = { ["%.bash.*"] = { "bash", { priority = 1 } } },
 })
 
--- Show the mode only in the status line and hide partial commands.
-opt.showcmd = false
-opt.showmode = false
-opt.statusline = "%!v:lua.StatusLine()"
+local function restore_cursor()
+    local filetype = vim.bo.filetype
+    if vim.bo.buftype ~= "" or filetype == "gitcommit" or filetype == "gitrebase" then
+        return
+    end
 
+    local mark = api.nvim_buf_get_mark(0, '"')
+    if mark[1] > 0 and mark[1] <= api.nvim_buf_line_count(0) then
+        api.nvim_win_set_cursor(0, mark)
+    end
+end
+
+api.nvim_create_autocmd("BufReadPost", {
+    group = api.nvim_create_augroup("RestoreCursor", { clear = true }),
+    callback = restore_cursor,
+})
+
+-- === Syntax highlighting ===
+
+local pink = "#d99aab"
+local green = "#a6d8a8"
+
+-- Set only the foreground so Normal keeps the terminal background.
+local function foreground(color, groups)
+    for _, group in ipairs(groups) do
+        highlight(0, group, { fg = color })
+    end
+end
+
+foreground("#e0e2ea", {
+    "Normal", "Identifier", "Delimiter", "@module", "@property",
+    "@variable", "@variable.builtin", "@variable.member", "@variable.parameter",
+    "@constructor.lua", "@punctuation.bracket", "@punctuation.delimiter",
+})
+foreground("#9699a6", { "Comment" })
+foreground(green,     { "String" })
+foreground("#89b4da", { "Function", "@function.builtin" })
+foreground(pink,      { "Keyword", "Statement", "Conditional", "Repeat", "@keyword", "Boolean" })
+foreground("#ebcb8b", { "Number", "Float" })
+foreground("#c4a7e7", { "Operator", "@operator", "@keyword.operator" })
+
+-- === Status line colors and modes ===
+
+local bar = "#303036"
+local block = "#414149"
+local text = "#e0e0e6"
+
+highlight(0, "StatusLine",   { fg = text, bg = bar })
+highlight(0, "StatusLineNC", { fg = "#d8dee9", bg = block })
+highlight(0, "StatusBlock",  { fg = text, bg = block })
+
+-- Group character, line and block selections under the same label.
 local modes = {
-    n = "NORMAL", i = "INSERT", R = "REPLACE", c = "COMMAND", t = "TERMINAL",
-    v = "VISUAL", V = "VISUAL", ["\22"] = "VISUAL",
-    s = "SELECT", S = "SELECT", ["\19"] = "SELECT",
+    NORMAL   = { color = pink,      codes = { "n" } },
+    INSERT   = { color = green,     codes = { "i" } },
+    REPLACE  = { color = "#f38ba8", codes = { "R" } },
+    COMMAND  = { color = "#f9d79c", codes = { "c" } },
+    TERMINAL = { color = "#89dceb", codes = { "t" } },
+    VISUAL   = { color = "#cba6f7", codes = { "v", "V", "\22" } },
+    SELECT   = { color = "#cba6f7", codes = { "s", "S", "\19" } },
 }
 
--- Nord palette for the status line blocks.
-local dark, slate, light = "#3b4252", "#4c566a", "#eceff4"
-local colors = {
-    NORMAL = "#88c0d0", INSERT = light, REPLACE = "#bf616a", COMMAND = "#ebcb8b",
-    TERMINAL = "#8fbcbb", VISUAL = "#b48ead", SELECT = "#b48ead",
-}
-local hl = vim.api.nvim_set_hl
-hl(0, "StatusLine", { fg = light, bg = slate })
-hl(0, "StatusLineNC", { fg = "#d8dee9", bg = dark })
-hl(0, "StatusBlock", { fg = light, bg = dark })
-for mode, color in pairs(colors) do
-    hl(0, "Mode" .. mode, { fg = dark, bg = color, bold = true })
+local mode_names = {}
+for name, mode in pairs(modes) do
+    highlight(0, "Mode" .. name, { fg = "#1e1e22", bg = mode.color, bold = true })
+    for _, code in ipairs(mode.codes) do
+        mode_names[code] = name
+    end
+end
+
+-- === Status line layout ===
+
+-- %< truncates long names and %= separates the left and right sides.
+local filename = " %<%t%( %m%r%) %="
+local position = " %3{max([1, line('.')])}:%-3v "
+
+local function progress()
+    local line = vim.fn.line(".")
+    if line <= 1 then
+        return "Top"
+    elseif line == vim.fn.line("$") then
+        return "Bot"
+    end
+    return "%2p%%"
 end
 
 function _G.StatusLine()
-    local file = " %<%t%( %m%r%) %="
-    local position = " %3{max([1, line('.')])}:%-3v "
-    if vim.g.statusline_winid ~= vim.api.nvim_get_current_win() then
-        return file .. position
+    if vim.g.statusline_winid ~= api.nvim_get_current_win() then
+        return filename .. position
     end
 
-    local width = vim.api.nvim_win_get_width(0)
-    local mode = modes[vim.fn.mode()] or "NORMAL"
+    local width = api.nvim_win_get_width(0)
+    local mode = mode_names[vim.fn.mode()] or "NORMAL"
     local accent = "%#Mode" .. mode .. "#"
-    local left = accent .. " " .. mode .. " "
-    if width < 40 then
-        return left .. "%*" .. file .. accent .. position
-    end
+    local label = accent .. " " .. mode .. " "
 
+    local branch = ""
     if width >= 60 and (vim.b.git_branch or "") ~= "" then
-        left = left .. "%#StatusBlock# %.18{b:git_branch} "
+        branch = "%#StatusBlock# %.18{b:git_branch} "
     end
 
-    local details = width >= 55 and "%( %{&filetype} %)" or ""
+    local details = ""
     if width >= 80 then
         details = " %{empty(&fenc) ? &enc : &fenc}  %{&ff}%(  %{&filetype}%) "
+    elseif width >= 55 then
+        details = "%( %{&filetype} %)"
     end
-    local line = vim.fn.line(".")
-    local progress = line <= 1 and "Top" or line == vim.fn.line("$") and "Bot" or "%2p%%"
-    return left .. "%*" .. file .. details .. "%#StatusBlock# "
-        .. progress .. " " .. accent .. position
+
+    local percent = ""
+    if width >= 40 then
+        percent = "%#StatusBlock# " .. progress() .. " "
+    end
+
+    return label .. branch .. "%*" .. filename .. details .. percent .. accent .. position
 end
 
--- Query Git outside the redraw loop.
-local status = vim.api.nvim_create_augroup("StatusLine", { clear = true })
-vim.api.nvim_create_autocmd("ModeChanged", { group = status, command = "redrawstatus" })
-if vim.fn.executable("git") == 1 then
-    vim.api.nvim_create_autocmd({ "BufEnter", "BufFilePost", "FocusGained", "ShellCmdPost" }, {
-        group = status,
-        callback = function(event)
-            local buf = event.buf
-            local file = vim.api.nvim_buf_get_name(buf)
-            if file == "" or vim.bo[buf].buftype ~= "" then
-                return
-            end
-            local cmd = { "git", "-C", vim.fs.dirname(file), "branch", "--show-current" }
-            vim.system(cmd, { text = true }, vim.schedule_wrap(function(result)
-                if vim.api.nvim_buf_is_valid(buf) and vim.api.nvim_buf_get_name(buf) == file then
-                    vim.b[buf].git_branch = result.code == 0 and vim.trim(result.stdout) or nil
-                    vim.cmd.redrawstatus()
-                end
-            end))
-        end,
-    })
-end
+opt.statusline = "%!v:lua.StatusLine()"
 
--- Restore the cursor when reopening a file.
-vim.api.nvim_create_autocmd("BufReadPost", {
-    group = vim.api.nvim_create_augroup("RestoreCursor", { clear = true }),
-    callback = function()
-        if vim.bo.buftype ~= "" or vim.bo.filetype == "gitcommit" or vim.bo.filetype == "gitrebase" then
+-- === Status line updates ===
+
+-- Cache the branch per buffer so redraws never run Git.
+local function update_branch(event)
+    local buf = event.buf
+    local file = api.nvim_buf_get_name(buf)
+    if file == "" or vim.bo[buf].buftype ~= "" then
+        return
+    end
+
+    local cmd = { "git", "-C", vim.fs.dirname(file), "branch", "--show-current" }
+    vim.system(cmd, { text = true }, vim.schedule_wrap(function(result)
+        -- The buffer may have been closed or renamed while Git was running.
+        if not api.nvim_buf_is_valid(buf) or api.nvim_buf_get_name(buf) ~= file then
             return
         end
-        local mark = vim.api.nvim_buf_get_mark(0, '"')
-        if mark[1] > 0 and mark[1] <= vim.api.nvim_buf_line_count(0) then
-            vim.api.nvim_win_set_cursor(0, mark)
-        end
-    end,
-})
+
+        vim.b[buf].git_branch = result.code == 0 and vim.trim(result.stdout) or nil
+        vim.cmd.redrawstatus()
+    end))
+end
+
+local status = api.nvim_create_augroup("StatusLine", { clear = true })
+api.nvim_create_autocmd("ModeChanged", { group = status, command = "redrawstatus" })
+
+if vim.fn.executable("git") == 1 then
+    api.nvim_create_autocmd({ "BufEnter", "BufFilePost", "FocusGained", "ShellCmdPost" }, {
+        group = status,
+        callback = update_branch,
+    })
+end

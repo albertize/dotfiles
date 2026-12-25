@@ -29,6 +29,11 @@ if [[ -r /etc/profile.d/bash_completion.sh ]]; then
     . /etc/profile.d/bash_completion.sh
 fi
 
+# ==================================== BASH CUSTOM ===================================== #
+if [[ -r ~/.bash_custom ]]; then
+    . ~/.bash_custom
+fi
+
 # ================================ GNOME CONSOLE (KGX) ================================= #
 # Remember the last working directory.
 if [[ ${TERM_PROGRAM-} == kgx && ${PROMPT_COMMAND[*]} != *_kgx_save* ]]; then

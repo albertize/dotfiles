@@ -53,16 +53,22 @@ fi
 
 # ================================ GNOME CONSOLE (KGX) ================================= #
 # Remember the last working directory.
-if [[ ${TERM_PROGRAM-} == kgx && ${PROMPT_COMMAND[*]} != *_kgx_save* ]]; then
+if [[ ${TERM_PROGRAM-} == kgx ]]; then
     _kgx_file="$HOME/.cache/kgx-last-dir"
-    if [[ $PWD == "$HOME" && -r $_kgx_file ]]; then
-        IFS= read -r _kgx_dir < "$_kgx_file" && [[ -d $_kgx_dir ]] && cd -- "$_kgx_dir"
-        unset _kgx_dir
+    if [[ ${PROMPT_COMMAND[*]} != *_kgx_save* ]]; then
+        if [[ $PWD == "$HOME" && -r $_kgx_file ]]; then
+            IFS= read -r _kgx_dir < "$_kgx_file" && [[ -d $_kgx_dir ]] && cd -- "$_kgx_dir"
+            unset _kgx_dir
+        fi
+        PROMPT_COMMAND+=(_kgx_save)
     fi
 
     _kgx_save() {
+        local title=${PWD##*/}
+        [[ $PWD == "$HOME" ]] && title='~'
+        title=${title//[[:cntrl:]]/}
+        printf '\033]0;%s\033\\' "${title:-/}"
         printf '%s\n' "$PWD" > "$_kgx_file"
         printf '\033]7;file://%s%s\033\\' "$HOSTNAME" "$(/usr/libexec/vte-urlencode-cwd)"
     }
-    PROMPT_COMMAND+=(_kgx_save)
 fi
